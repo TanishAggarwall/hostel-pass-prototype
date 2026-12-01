@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hostel Pass prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped food-delivery app, warm, quick, sure of itself
+   IDEA: the hostel mess token reinvented as a monthly pass card
+   PICTURE: the phone running the whole flow, with drawn food art
+   COLOUR and TYPE: delivery orange, ink, veg green on white; Outfit, a geometric sans close to the app's lettering
+   LAYOUT: phone centred; presenter steps beside it above 960px, below it on phones */
+:root{color-scheme:light dark;--stage:light-dark(#f3f0ec,#17191c);--stageInk:light-dark(#2b2b2b,#e9e6e1);--panel:light-dark(#fff,#22252a);--line:light-dark(#e6e2dc,#33373d);
+--or:#fc8019;--or2:#ff9a3d;--ink:#1b1e24;--ink2:#3d4152;--mut:#7e808c;--hair:#e9e9eb;--soft:#f2f2f3;--veg:#0f8a65;--nv:#963d1a;--bg:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--stage);color:var(--stageInk);font:16px/1.45 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px;border-radius:10px}
+.stage{min-height:100%;display:grid;grid-template-columns:auto minmax(0,320px);gap:40px;justify-content:center;align-items:center;padding:24px}
+.phone{position:relative;width:390px;height:min(844px,calc(100dvh - 48px));min-height:640px;border-radius:46px;background:#0d0f12;padding:10px;box-shadow:0 30px 70px -30px rgba(40,20,0,.45),0 0 0 1px rgba(0,0,0,.25)}
+.app{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.sb{flex:none;height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-size:14px;font-weight:600}
+.sb i{display:flex;gap:5px;align-items:center}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative}
+.view::-webkit-scrollbar{display:none}
+.nav{flex:none;height:66px;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--hair);background:#fff;padding-bottom:6px}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:500;color:var(--mut)}
+.nav button[aria-current=page]{color:var(--or);font-weight:700}
+.nav svg{width:24px;height:24px}
+.nav .np{position:relative}
+.nav .np b{position:absolute;top:-6px;right:-14px;background:var(--or);color:#fff;font-size:9px;padding:1px 5px;border-radius:6px;font-weight:700}
+/* shared app pieces */
+.pad{padding:0 16px}
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 12px;position:sticky;top:0;background:#fff;z-index:5}
+.top h1{font-size:19px;font-weight:700;margin:0;flex:1;letter-spacing:-.2px}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ib:active{background:var(--soft)}
+.h2{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:22px 16px 12px;color:var(--ink)}
+.mut{color:var(--mut)}
+.tiny{font-size:12px;color:var(--mut)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:14px;background:var(--or);color:#fff;font-weight:700;font-size:16px;width:100%;box-shadow:0 8px 18px -10px rgba(252,128,25,.9)}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:#fff;color:var(--or);border:1.5px solid #f7c9a3;box-shadow:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:17px;border:1px solid #e2e2e7;font-size:14px;font-weight:500;background:#fff;white-space:nowrap}
+.vm{display:inline-grid;place-items:center;width:15px;height:15px;border:1.5px solid var(--veg);border-radius:3px;flex:none}
+.vm:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--veg)}
+.vm.nv{border-color:var(--nv)}.vm.nv:after{border-radius:0;width:0;height:0;background:none;border-left:4px solid transparent;border-right:4px solid transparent;border-bottom:7px solid var(--nv)}
+.art{display:block;border-radius:16px;overflow:hidden;flex:none}
+.row{display:flex;align-items:center;gap:12px}
+.card{background:#fff;border-radius:20px;box-shadow:0 1px 0 var(--hair),0 6px 20px -14px rgba(27,30,36,.35)}
+/* home */
+.loc{display:flex;align-items:center;gap:8px;padding:4px 16px 10px}
+.loc b{font-size:18px;font-weight:800;letter-spacing:-.2px;display:flex;align-items:center;gap:2px}
+.loc small{display:block;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:38px;height:38px;border-radius:50%;background:#2e3a59;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.search{margin:2px 16px 12px;height:50px;border-radius:14px;border:1px solid #e2e2e7;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--mut);font-size:15px;box-shadow:0 4px 14px -10px rgba(0,0,0,.25)}
+.search span{flex:1}
+.rew{margin:0 16px;display:flex;align-items:center;gap:10px;background:#eaf7f1;color:#0b6b4f;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:600}
+.hero{margin:14px 16px 0;border-radius:24px;background:linear-gradient(160deg,#ff8a26 0%,#fc6d0f 55%,#e85a05 100%);color:#fff;padding:18px 18px 18px;position:relative;overflow:hidden;min-height:196px}
+.hero .new{display:inline-block;background:#fff;color:#e85a05;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px}
+.hero h2{font-size:30px;line-height:1.02;margin:10px 0 6px;font-weight:800;letter-spacing:-.6px;max-width:58%}
+.hero p{margin:0 0 14px;font-size:14px;max-width:56%;opacity:.95}
+.hero .go{background:#fff;color:#e85a05;font-weight:800;border-radius:12px;height:40px;padding:0 16px;font-size:14px}
+.hero svg.tf{position:absolute;right:-6px;bottom:-8px;width:170px;height:190px}
+.cats{display:flex;gap:14px;overflow-x:auto;padding:0 16px 4px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;width:72px;text-align:center;font-size:13px;color:var(--ink2);scroll-snap-align:start}
+.cat .art{margin:0 auto 6px;border-radius:50%}
+.list{display:grid;gap:18px;padding:0 16px 24px}
+.it{display:flex;gap:14px;align-items:center}
+.it .meta{flex:1}
+.it h3{margin:3px 0 1px;font-size:16px;font-weight:700;line-height:1.2}
+.it .pr{font-weight:700;font-size:15px;margin-top:4px;display:flex;gap:8px;align-items:center}
+.it .pr s{color:var(--mut);font-weight:500;font-size:13px}
+.add{border:1px solid #e2e2e7;color:#1ba672;font-weight:800;border-radius:10px;height:34px;padding:0 16px;font-size:14px;background:#fff;box-shadow:0 3px 8px -6px rgba(0,0,0,.4)}
+/* pass */
+.passcard{margin:6px 16px 0;border-radius:24px;background:#1e2330;color:#fff;padding:18px;position:relative;overflow:hidden}
+.passcard:before,.passcard:after{content:"";position:absolute;top:50%;width:22px;height:22px;border-radius:50%;background:#fff;transform:translateY(-50%)}
+.passcard:before{left:-11px}.passcard:after{right:-11px}
+.passcard .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;opacity:.9}
+.passcard h2{font-size:26px;margin:14px 0 2px;font-weight:800;letter-spacing:-.4px}
+.passcard .dash{border-top:2px dashed rgba(255,255,255,.22);margin:16px 0 12px}
+.passcard .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.passcard .stats b{display:block;font-size:22px;font-weight:800}
+.passcard .stats span{font-size:12px;opacity:.7}
+.ver{margin:14px 16px 0;display:flex;gap:10px;align-items:center;font-size:14px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.plans{display:grid;gap:12px;padding:0 16px}
+.plan{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;padding:15px 14px;border-radius:18px;border:1.5px solid #e6e6ea;background:#fff}
+.plan[aria-checked=true]{border-color:var(--or);background:#fff8f2;box-shadow:0 0 0 3px rgba(252,128,25,.12)}
+.plan .rd{width:22px;height:22px;border-radius:50%;border:2px solid #c9cad1;display:grid;place-items:center}
+.plan[aria-checked=true] .rd{border-color:var(--or)}
+.plan[aria-checked=true] .rd:after{content:"";width:11px;height:11px;border-radius:50%;background:var(--or)}
+.plan h3{margin:0;font-size:16px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.plan h3 em{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--veg);border-radius:6px;padding:2px 7px}
+.plan p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.plan .amt{text-align:right;font-weight:800;font-size:17px;white-space:nowrap}
+.plan .amt small{display:block;font-size:12px;color:var(--veg);font-weight:600}
+.how{display:grid;gap:14px;padding:0 16px}
+.how .row{align-items:flex-start}
+.how .ic{width:40px;height:40px;border-radius:12px;background:#fff1e5;display:grid;place-items:center;flex:none;color:var(--or)}
+.how b{display:block;font-size:15px}
+.how span{font-size:13.5px;color:var(--mut)}
+.foot{position:sticky;bottom:0;background:linear-gradient(transparent,#fff 22%);padding:22px 16px 14px;margin-top:8px;z-index:4}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(14,16,20,.45);z-index:20;display:flex;align-items:flex-end;animation:fade .2s ease}
+.sheet{background:#fff;width:100%;border-radius:26px 26px 0 0;padding:10px 18px 18px;max-height:88%;overflow-y:auto;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:#dcdce1;margin:2px auto 14px}
+.sheet h3{margin:0 0 4px;font-size:20px;font-weight:800}
+.sum{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:14.5px;margin:14px 0;padding:14px;border-radius:14px;background:var(--soft)}
+.sum b{font-weight:800}
+.upi{display:grid;gap:8px;margin-bottom:14px}
+.upi button{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1.5px solid #e6e6ea;text-align:left;font-weight:600}
+.upi button[aria-checked=true]{border-color:var(--or)}
+.upi i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:13px;flex:none}
+@keyframes up{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
+.okay{position:absolute;inset:0;z-index:30;background:var(--veg);color:#fff;display:grid;place-items:center;text-align:center;padding:30px;animation:fade .25s ease}
+.okay .tick{width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto 18px}
+.okay h2{font-size:28px;margin:0 0 6px;font-weight:800}
+/* planner */
+.chat{display:flex;flex-direction:column;gap:10px;padding:4px 14px 16px}
+.msg{max-width:86%;padding:11px 14px;border-radius:18px;font-size:15px;line-height:1.4;white-space:pre-wrap}
+.msg.a{background:var(--soft);border-bottom-left-radius:6px;align-self:flex-start}
+.msg.u{background:var(--or);color:#fff;border-bottom-right-radius:6px;align-self:flex-end}
+.msg.think{color:var(--mut)}
+.planbox{align-self:stretch;border:1.5px solid #f3d3b8;background:#fffaf5;border-radius:18px;padding:12px}
+.planbox .pl{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.planbox .pl+.pl{border-top:1px solid #f2e6da}
+.planbox .d{font-weight:800;color:var(--or)}
+.planbox .pl .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugs{display:flex;gap:8px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none}
+.sugs::-webkit-scrollbar{display:none}
+.composer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--hair);padding:10px 12px;display:flex;gap:8px;z-index:4}
+.composer input{flex:1;height:46px;border-radius:23px;border:1px solid #dedee3;padding:0 16px;font:16px Outfit,system-ui,sans-serif;color:var(--ink);background:#fff}
+.composer button{width:46px;height:46px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center;flex:none}
+.composer button:disabled{background:#f6c49a}
+.aiTag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#7a3cf0;background:#f1eaff;border-radius:8px;padding:3px 8px}
+/* week */
+.days{display:flex;gap:8px;overflow-x:auto;padding:0 16px 6px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:50px;height:66px;border-radius:16px;border:1.5px solid #e6e6ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mut);position:relative}
+.day b{font-size:19px;color:var(--ink);font-weight:800}
+.day[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:#c7c9d1}
+.day[aria-selected=true] b{color:#fff}
+.day .dt{position:absolute;bottom:6px;width:5px;height:5px;border-radius:50%;background:var(--or)}
+.day .dt.off{background:#c9cad1}
+.meal{margin:12px 16px 0;padding:14px;border-radius:20px}
+.meal .slot{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-bottom:10px;font-weight:500}
+.meal .slot b{color:var(--ink);font-weight:700}
+.meal h3{margin:0;font-size:17px;font-weight:700;line-height:1.2}
+.meal .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.meal .acts button{height:42px;border-radius:12px;border:1.5px solid #e6e6ea;font-weight:700;font-size:14px}
+.meal.skipped{opacity:.62}
+.meal.skipped h3{text-decoration:line-through}
+.meal .roll{margin-top:10px;font-size:13px;color:var(--veg);font-weight:600}
+.mess{margin:12px 16px 0;padding:18px;border-radius:20px;border:1.5px dashed #d8d8de;text-align:center;color:var(--mut);font-size:14.5px}
+.weeksum{margin:16px 16px 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.weeksum div{background:var(--soft);border-radius:14px;padding:10px 4px}
+.weeksum b{display:block;font-size:20px;font-weight:800}
+.weeksum span{font-size:12px;color:var(--mut)}
+.alt{display:grid;gap:10px;margin:12px 0}
+.alt button{display:flex;gap:12px;align-items:center;text-align:left;padding:10px;border-radius:16px;border:1.5px solid #e6e6ea}
+.alt h4{margin:0;font-size:15px;font-weight:700}
+/* track */
+.map{position:relative;margin:0 16px;height:230px;border-radius:22px;overflow:hidden;background:#eef2e8}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.rider{transition:transform 1.4s cubic-bezier(.45,.05,.3,1)}
+.eta{margin:-26px 28px 0;position:relative;z-index:2;padding:14px 16px;border-radius:18px;display:flex;align-items:center;gap:12px}
+.eta b{font-size:24px;font-weight:800;color:var(--veg);white-space:nowrap}
+.batch{margin:16px 16px 0;padding:14px 16px;border-radius:18px;background:#fff6ee;display:flex;gap:12px;align-items:center;font-size:14px}
+.batch .n{width:48px;height:48px;border-radius:14px;background:var(--or);color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+.steps{list-style:none;margin:18px 16px 0;padding:0}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:16px;position:relative;color:var(--mut)}
+.steps li:before{content:"";position:absolute;left:13px;top:26px;bottom:2px;width:2px;background:#e3e3e8}
+.steps li:last-child:before{display:none}
+.steps .dot{width:28px;height:28px;border-radius:50%;border:2px solid #d4d5db;background:#fff;display:grid;place-items:center;z-index:1}
+.steps li.done{color:var(--ink)}
+.steps li.done .dot{background:var(--veg);border-color:var(--veg)}
+.steps li.done:before{background:var(--veg)}
+.steps li.now .dot{border-color:var(--or);box-shadow:0 0 0 5px rgba(252,128,25,.16)}
+.steps li.now{color:var(--ink)}
+.steps b{display:block;font-size:15px}
+.steps span{font-size:13px;color:var(--mut)}
+.otp{margin:4px 16px 0;padding:16px;border-radius:18px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between}
+.otp b{font-size:30px;letter-spacing:6px;font-weight:800}
+/* unlock */
+.ring{position:relative;width:200px;height:200px;margin:8px auto 0}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .c b{font-size:46px;font-weight:800;line-height:1;letter-spacing:-1px}
+.ring .c span{display:block;font-size:13px;color:var(--mut);margin-top:4px}
+.reward{margin:18px 16px 0;padding:16px;border-radius:20px;background:linear-gradient(150deg,#eaf7f1,#dff2ea);color:#0b5a43}
+.reward b{font-size:18px;display:block;margin-bottom:2px}
+.faces{display:flex;padding:0 16px;margin-top:16px;align-items:center}
+.faces i{width:38px;height:38px;border-radius:50%;border:2.5px solid #fff;margin-right:-10px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:13px}
+.faces span{margin-left:18px;font-size:14px;color:var(--mut)}
+.toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;white-space:nowrap;animation:fade .2s ease;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+/* dashboard */
+.ring2{width:76px;height:76px;flex:none;position:relative}
+.ring2 svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring2 b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800}
+.next{margin:16px 16px 0;padding:14px;border-radius:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px}
+.grid3 button{border-radius:18px;background:var(--soft);padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13.5px;font-weight:600;text-align:center}
+.grid3 .ic{width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;color:var(--or)}
+/* presenter */
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;align-self:center}
+.notes h1{font-size:22px;line-height:1.1;margin:0 0 6px;font-weight:800;letter-spacing:-.3px}
+.notes p{margin:0 0 16px;font-size:14px;opacity:.75}
+.notes ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px;counter-reset:s}
+.notes li button{width:100%;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;text-align:left;padding:9px 10px;border-radius:12px;font-size:14.5px;font-weight:500;counter-increment:s}
+.notes li button:before{content:counter(s);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:light-dark(#f1eee9,#30343a);font-size:13px;font-weight:700}
+.notes li button:hover{background:light-dark(#f7f4f0,#2b2f35)}
+.notes li button[aria-current=step]{background:light-dark(#fff1e4,#3a2a1c)}
+.notes li button[aria-current=step]:before{background:var(--or);color:#fff}
+.notes .reset{font-size:14px;font-weight:600;color:var(--or);padding:8px 0}
+.notes .fine{font-size:12px;opacity:.6;margin:10px 0 0}
+@media(max-width:960px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center}.notes{width:min(390px,100%)}}
+@media(max-width:520px){.stage{padding:0;gap:0;display:block}.phone{width:100%;height:100dvh;min-height:0;border-radius:0;padding:0;box-shadow:none}.app{border-radius:0}.sb{display:none}.notes{border-radius:0;border:0;width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" aria-label="Hostel Pass app prototype">
+    <div class="app" id="app">
+      <div class="sb" aria-hidden="true"><span>8:12</span><i><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="2" fill="currentColor"/><rect x="23.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg></i></div>
+      <main class="view" id="view"></main>
+      <nav class="nav" id="nav" aria-label="App sections">
+        <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M9 7c0-1.5 1-2 1-3.5M13 7c0-1.5 1-2 1-3.5"/></svg>Food</button>
+        <button data-go="pass"><span class="np"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a3 3 0 0 0 0 6v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a3 3 0 0 0 0-6Z"/><path d="M14 5v14" stroke-dasharray="2 2.5"/></svg><b>NEW</b></span>Pass</button>
+        <button data-go="planner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8Z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8Z"/></svg>Planner</button>
+        <button data-go="track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h6l3-7h3M9 10h4"/></svg>Track</button>
+      </nav>
+    </div>
+  </div>
+  <aside class="notes">
+    <h1>Hostel Pass</h1>
+    <p>Team Percevia's concept prototype for Food for Thought 2.0. Click through the steps in order when you record the demo.</p>
+    <ol id="steps">
+      <li><button data-step="home">Spot the pass on the home screen</button></li>
+      <li><button data-step="pass">Compare the three passes</button></li>
+      <li><button data-step="pay">Pay for the pass (demo payment)</button></li>
+      <li><button data-step="planner">Plan the week with AI</button></li>
+      <li><button data-step="week">Skip or swap a meal</button></li>
+      <li><button data-step="track">Follow the batched gate delivery</button></li>
+      <li><button data-step="unlock">Unlock the hostel discount</button></li>
+    </ol>
+    <button class="reset" id="reset">Reset the demo</button>
+    <p class="fine">Restaurants, prices and delivery figures are sample data for this prototype. Concept only, not affiliated with or endorsed by Swiggy.</p>
+  </aside>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rs=n=>"₹"+Number(n).toLocaleString("en-IN");
+
+/* sample menu: invented outlets near the hostel */
+const M=[
+{id:"v1",n:"Rajma Chawal Bowl",o:"Pitampura Rasoi",p:79,v:1,k:"bowl",t:["north","protein","home"],c:["#8e2f16","#f6efe0"]},
+{id:"v2",n:"Mini Veg Thali",o:"Ghar Ka Khana Co.",p:99,v:1,k:"thali",t:["north","home"],c:["#e0a22e","#5d8d39"]},
+{id:"v3",n:"Dal Makhani with 2 Roti",o:"Ghar Ka Khana Co.",p:79,v:1,k:"thali",t:["north","protein","home"],c:["#6b2a10","#e1b071"]},
+{id:"v4",n:"Paneer Kathi Roll",o:"Roll Junction",p:79,v:1,k:"roll",t:["protein","quick"],c:["#e9b36b","#d14f25"]},
+{id:"v5",n:"Chole Kulche",o:"Amritsari Tadka",p:79,v:1,k:"paratha",t:["north"],c:["#c46a22","#f0d29a"]},
+{id:"v6",n:"Veg Hakka Noodles",o:"Wok Street",p:79,v:1,k:"noodle",t:["chinese"],c:["#e7c27c","#3f8a3a"]},
+{id:"v7",n:"Masala Dosa",o:"Udupi Corner",p:79,v:1,k:"dosa",t:["south","light"],c:["#e3a043","#c45a1d"]},
+{id:"v8",n:"Idli Sambar, 4 pieces",o:"Udupi Corner",p:49,v:1,k:"bowl",t:["south","light"],c:["#c25b1f","#fbf6ea"]},
+{id:"v9",n:"Veg Pulao with Raita",o:"Pitampura Rasoi",p:79,v:1,k:"bowl",t:["light"],c:["#e8c46a","#fbf4e2"]},
+{id:"v10",n:"Moong Dal Khichdi",o:"Ghar Ka Khana Co.",p:49,v:1,k:"bowl",t:["light","home"],c:["#e2bf4d","#f7edc9"]},
+{id:"v11",n:"Aloo Paratha with Curd",o:"Paratha Point",p:79,v:1,k:"paratha",t:["north","quick"],c:["#cf8a3b","#f4f0e6"]},
+{id:"v12",n:"Paneer Butter Masala Rice",o:"Pitampura Rasoi",p:99,v:1,k:"bowl",t:["north","protein"],c:["#e0662a","#fbf4e2"]},
+{id:"v13",n:"Soya Chaap Roll",o:"Roll Junction",p:79,v:1,k:"roll",t:["protein","quick"],c:["#e9b36b","#8a4a22"]},
+{id:"v14",n:"Veg Dum Biryani",o:"Handi House",p:99,v:1,k:"biryani",t:["north"],c:["#e7a83c","#4f8a3a"]},
+{id:"n1",n:"Chicken Dum Biryani",o:"Handi House",p:99,v:0,k:"biryani",t:["protein"],c:["#e09a35","#9b3d16"]},
+{id:"n2",n:"Egg Curry with Rice",o:"Pitampura Rasoi",p:79,v:0,k:"bowl",t:["protein","home"],c:["#d4682a","#fbf4e2"]},
+{id:"n3",n:"Chicken Kathi Roll",o:"Roll Junction",p:99,v:0,k:"roll",t:["protein","quick"],c:["#e9b36b","#b3441f"]},
+{id:"n4",n:"Chilli Chicken Noodles",o:"Wok Street",p:99,v:0,k:"noodle",t:["chinese","protein"],c:["#e7c27c","#a8321c"]},
+{id:"n5",n:"Butter Chicken Rice Bowl",o:"Handi House",p:99,v:0,k:"bowl",t:["north","protein"],c:["#e2702f","#fbf4e2"]},
+{id:"n6",n:"Egg Bhurji with 2 Paratha",o:"Paratha Point",p:79,v:0,k:"paratha",t:["protein","quick"],c:["#cf8a3b","#f1c84a"]}];
+const byId=id=>M.find(m=>m.id===id);
+
+const PLANS=[
+{id:"dinner",n:"Dinner Pass",d:"20 dinners a month",meals:20,price:1599,slots:["dinner"],tag:"Most picked"},
+{id:"full",n:"Full Pass",d:"40 lunches and dinners",meals:40,price:2999,slots:["lunch","dinner"]},
+{id:"weekend",n:"Weekend Pass",d:"8 meals, Sat and Sun",meals:8,price:699,slots:["lunch","dinner"],weekend:true}];
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const DATES=[7,8,9,10,11,12,13];
+const SLOT={lunch:"Lunch · 1:00 pm · Gate 2",dinner:"Dinner · 8:30 pm · Gate 2"};
+
+/* drawn food art, one picture per dish kind */
+function art(m,s){
+  const [a,b]=m.c,g="g"+m.id+s;
+  const bg=`<defs><radialGradient id="${g}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff7ee"/><stop offset="1" stop-color="#ffe2c6"/></radialGradient></defs><rect width="100" height="100" fill="url(#${g})"/>`;
+  const plate=`<ellipse cx="50" cy="56" rx="40" ry="36" fill="#000" opacity=".08"/><circle cx="50" cy="52" r="38" fill="#fff"/><circle cx="50" cy="52" r="31" fill="#f5f2ee"/>`;
+  let f="";
+  if(m.k==="thali")f=plate+`<circle cx="36" cy="40" r="10" fill="#d9d4cc"/><circle cx="36" cy="40" r="8" fill="${a}"/><circle cx="58" cy="35" r="9" fill="#d9d4cc"/><circle cx="58" cy="35" r="7" fill="${b}"/><circle cx="68" cy="56" r="8" fill="#d9d4cc"/><circle cx="68" cy="56" r="6" fill="#f3d98a"/><ellipse cx="44" cy="63" rx="13" ry="9" fill="#fffdf7"/><circle cx="40" cy="60" r="1" fill="#e8e0c8"/><circle cx="47" cy="65" r="1" fill="#e8e0c8"/><circle cx="58" cy="70" r="9" fill="#e3b778"/><circle cx="56" cy="68" r="1.4" fill="#b98545"/><circle cx="61" cy="72" r="1.2" fill="#b98545"/>`;
+  else if(m.k==="bowl")f=`<ellipse cx="50" cy="78" rx="34" ry="7" fill="#000" opacity=".1"/><path d="M14 46h72c0 20-16 34-36 34S14 66 14 46Z" fill="#2f3542"/><path d="M14 46h72c0 3-1 6-2 9H16c-1-3-2-6-2-9Z" fill="#3e4556"/><ellipse cx="50" cy="46" rx="36" ry="12" fill="${b}"/><path d="M24 46c6-9 22-11 30-8 8 3 18 2 22 8-8 6-44 7-52 0Z" fill="${a}"/><circle cx="40" cy="43" r="2.2" fill="#fff" opacity=".55"/><circle cx="58" cy="42" r="1.6" fill="#fff" opacity=".5"/><path d="M66 38l6-4M69 41l5-2" stroke="#4f8a3a" stroke-width="2.2" stroke-linecap="round"/>`;
+  else if(m.k==="roll")f=plate+`<g transform="rotate(-28 50 52)"><rect x="18" y="40" width="64" height="24" rx="12" fill="${a}"/><rect x="18" y="40" width="64" height="24" rx="12" fill="none" stroke="#c98d4c" stroke-width="1.5"/><ellipse cx="80" cy="52" rx="5" ry="11" fill="${b}"/><path d="M76 45l6 3M76 52l7 0M76 58l6-3" stroke="#4f8a3a" stroke-width="2" stroke-linecap="round"/><path d="M30 44c3 5 3 11 0 16M44 43c3 6 3 12 0 18M58 43c3 6 3 12 0 18" stroke="#d7a062" stroke-width="1.5" fill="none"/><rect x="18" y="38" width="20" height="28" rx="6" fill="#fff" opacity=".9"/></g>`;
+  else if(m.k==="biryani")f=`<ellipse cx="50" cy="82" rx="32" ry="6" fill="#000" opacity=".1"/><path d="M20 48h60l-4 26c-1 6-6 9-12 9H36c-6 0-11-3-12-9Z" fill="#8a3b1c"/><path d="M20 48h60l-1 6H21Z" fill="#6f2d14"/><ellipse cx="50" cy="47" rx="32" ry="10" fill="#f6d68a"/><path d="M22 46c8-12 48-12 56 0-10 7-46 7-56 0Z" fill="${a}"/><circle cx="36" cy="44" r="2" fill="#fff6dc"/><circle cx="50" cy="41" r="2" fill="#fff6dc"/><circle cx="62" cy="45" r="2" fill="#fff6dc"/><circle cx="44" cy="46" r="2.4" fill="${b}"/><circle cx="57" cy="42" r="2" fill="${b}"/><path d="M47 39l4-5M53 40l3-4" stroke="#4f8a3a" stroke-width="2" stroke-linecap="round"/><rect x="14" y="52" width="8" height="5" rx="2.5" fill="#6f2d14"/><rect x="78" y="52" width="8" height="5" rx="2.5" fill="#6f2d14"/>`;
+  else if(m.k==="noodle")f=`<ellipse cx="50" cy="80" rx="32" ry="6" fill="#000" opacity=".1"/><path d="M16 48h68c0 18-15 31-34 31S16 66 16 48Z" fill="#fff"/><path d="M16 48h68c0 18-15 31-34 31S16 66 16 48Z" fill="none" stroke="#e4ded5" stroke-width="2"/><ellipse cx="50" cy="48" rx="34" ry="11" fill="${a}"/><path d="M24 48c5-4 8 4 13 0s8 4 13 0 8 4 13 0 7 3 11 0M28 44c5-4 8 4 13 0s8 4 13 0 8 4 13 0" stroke="#d2a454" stroke-width="2" fill="none"/><circle cx="40" cy="45" r="3" fill="${b}"/><circle cx="60" cy="47" r="3.4" fill="${b}"/><path d="M64 26l-12 20M70 28l-14 19" stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"/>`;
+  else if(m.k==="dosa")f=plate+`<path d="M16 60L78 36c6 4 6 14 0 18Z" fill="${a}"/><path d="M16 60L78 36c-2 6-1 12 0 18Z" fill="#c88a35" opacity=".5"/><path d="M30 55l40-15M40 54l34-12" stroke="#b8732a" stroke-width="1.3"/><circle cx="34" cy="38" r="9" fill="#d9d4cc"/><circle cx="34" cy="38" r="7" fill="${b}"/><circle cx="62" cy="70" r="8" fill="#d9d4cc"/><circle cx="62" cy="70" r="6" fill="#f6f1e2"/>`;
+  else f=plate+`<circle cx="44" cy="54" r="20" fill="${a}"/><circle cx="44" cy="54" r="20" fill="none" stroke="#a96a2c" stroke-width="1.2"/><circle cx="48" cy="50" r="20" fill="#e0a55a"/><path d="M36 44l6 3M44 58l7-2M52 46l5 4M40 54l3 4" stroke="#b5732f" stroke-width="2" stroke-linecap="round"/><circle cx="70" cy="40" r="9" fill="#d9d4cc"/><circle cx="70" cy="40" r="7" fill="${b}"/>`;
+  return `<svg class="art" width="${s}" height="${s}" viewBox="0 0 100 100" role="img" aria-label="${esc(m.n)}">${bg}${f}</svg>`;
+}
+const vm=m=>`<span class="vm${m.v?"":" nv"}" aria-label="${m.v?"Veg":"Non-veg"}"></span>`;
+const I={
+back:`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>`,
+tick:`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+spark:`<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7Z"/></svg>`,
+send:`<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5c.8-.4.8-1.5 0-1.9L3.4 3.6c-.7-.3-1.4.3-1.2 1l1.8 6.4 8 1-8 1-1.8 6.4c-.2.7.5 1.3 1.2 1Z"/></svg>`,
+cal:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>`,
+gate:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8l8-5 8 5v13M9 21v-7h6v7"/></svg>`,
+skip:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>`,
+group:`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14.5c2.4 0 4 1.5 4.6 4"/></svg>`,
+pin:`<svg width="20" height="20" viewBox="0 0 24 24" fill="#fc8019"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>`,
+down:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`,
+search:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`,
+mark:`<svg width="22" height="22" viewBox="0 0 24 24"><rect width="24" height="24" rx="7" fill="#fc8019"/><path d="M6 9.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 18 9.5v.7a1.8 1.8 0 0 0 0 3.6v.7a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 14.5v-.7a1.8 1.8 0 0 0 0-3.6Z" fill="#fff"/></svg>`};
+
+/* state */
+const init=()=>({view:"home",plan:"dinner",paid:false,pay:"gpay",prefs:null,week:{},skip:{},swapFor:null,sheet:null,
+  msgs:[{r:"a",t:"Tell me your monthly food budget, veg or non-veg, and the days you eat at the mess. I'll fill your week with 99 Store meals from kitchens near Block B."}],
+  busy:false,day:0,step:0,unlock:14,toast:"",sel:2});
+let S=init();
+const plan=()=>PLANS.find(p=>p.id===S.plan);
+const slotsFor=d=>{const p=plan();if(p.weekend&&d<5)return[];return p.slots};
+
+/* rule-based planner, used for the default week and when live AI is unavailable */
+function autoPlan(o){
+  const pool=M.filter(m=>(o.veg?m.v:1)&&m.p<=(o.max||99)&&(!o.tag||m.t.includes(o.tag)));
+  const list=pool.length?pool:M.filter(m=>o.veg?m.v:1);
+  const w={};let i=o.seed||0;
+  DAYS.forEach((d,di)=>{
+    if((o.mess||[]).includes(d))return;
+    slotsFor(di).forEach(sl=>{const m=list[(i*5+3)%list.length];i++;(w[d]=w[d]||{})[sl]=m.id});
+  });
+  return w;
+}
+function parse(t){
+  const s=t.toLowerCase(),o={veg:/\bveg\b|vegetarian/.test(s)&&!/non.?veg/.test(s),mess:[],seed:t.length};
+  const b=s.match(/(?:₹|rs\.?\s*|inr\s*)?(\d[\d,]{2,})/);
+  if(b){const v=+b[1].replace(/,/g,"");const per=v/plan().meals;o.max=per<70?49:per<95?79:99}
+  if(/weekend/.test(s)&&/mess|no mess|skip/.test(s)){}
+  if(/protein/.test(s))o.tag="protein";if(/light/.test(s))o.tag="light";if(/south/.test(s))o.tag="south";if(/chinese/.test(s))o.tag="chinese";
+  if(/mess on weekdays|weekdays at (the )?mess/.test(s))o.mess=DAYS.slice(0,5);
+  DAYS.forEach(d=>{const full={Mon:"monday",Tue:"tuesday",Wed:"wednesday",Thu:"thursday",Fri:"friday",Sat:"saturday",Sun:"sunday"}[d];if(new RegExp(full+"s?[^.]*mess|mess[^.]*"+full).test(s))o.mess.push(d)});
+  return o;
+}
+function weekStats(){
+  let meals=0,skipped=0,value=0;
+  DAYS.forEach(d=>Object.entries(S.week[d]||{}).forEach(([sl,id])=>{if(S.skip[d+sl])skipped++;else{meals++;value+=byId(id).p}}));
+  return{meals,skipped,value};
+}
+function planSummary(){
+  const rows=[];DAYS.forEach((d,di)=>Object.entries(S.week[d]||{}).forEach(([sl,id])=>{const m=byId(id);rows.push(`<div class="pl"><span class="d">${d}</span><span class="nm">${vm(m)} ${esc(m.n)}</span><span class="tiny">${sl}</span></div>`)}));
+  const st=weekStats();
+  return `<div class="planbox">${rows.join("")||'<p class="tiny">No meals planned yet.</p>'}<p class="tiny" style="margin:8px 0 10px">${st.meals} meals worth ${rs(st.value)} at menu prices, covered by your ${esc(plan().n)}.</p><button class="btn" data-go="week" style="height:44px;font-size:15px">Open this week</button></div>`;
+}
+
+/* views */
+const V={};
+V.home=()=>{
+  const feat=["v2","v4","n1","v7","v10"].map(byId);
+  const cats=[["Thali","v2"],["Biryani","n1"],["Rolls","v4"],["Dosa","v7"],["Noodles","v6"],["Khichdi","v10"],["Paratha","v11"]];
+  return `<div class="loc">${I.pin}<div style="flex:1"><b>Block B Hostel ${I.down}</b><small>VIPS-TC, AU Block, Pitampura, Delhi</small></div><span class="av" aria-label="Profile">T</span></div>
+  <div class="search">${I.search}<span>Search for "thali" or "rolls"</span></div>
+  <div class="rew">${I.tick} Student Rewards on: free delivery over ₹49</div>
+  <section class="hero"><span class="new">New for hostel and PG students</span><h2>Hostel Pass</h2><p>Your month of meals, planned by AI and delivered to your gate. From ₹75 a meal.</p><button class="go" data-go="pass">See passes</button>${tiffin()}</section>
+  <h2 class="h2">What's on your mind?</h2>
+  <div class="cats">${cats.map(([l,id])=>`<div class="cat">${art(byId(id),72)}${l}</div>`).join("")}</div>
+  <h2 class="h2">99 Store near your hostel</h2>
+  <div class="list">${feat.map(m=>`<div class="it">${art(m,92)}<div class="meta">${vm(m)}<h3>${esc(m.n)}</h3><div class="tiny">${esc(m.o)} · 25–30 min</div><div class="pr">${rs(m.p)} <s>${rs(m.p+40)}</s></div></div><button class="add" data-toast="Added to cart">ADD</button></div>`).join("")}
+  <p class="tiny">Sample restaurants and prices for this prototype.</p></div>`;
+};
+function tiffin(){return `<svg class="tf" viewBox="0 0 170 190" aria-hidden="true"><ellipse cx="88" cy="178" rx="62" ry="9" fill="#000" opacity=".16"/><path d="M85 8c-14 0-22 8-22 18v8h8v-8c0-6 6-10 14-10s14 4 14 10v8h8v-8c0-10-8-18-22-18Z" fill="#cfd5dd"/><g><rect x="34" y="34" width="110" height="44" rx="12" fill="#e9edf2"/><rect x="34" y="34" width="110" height="12" rx="6" fill="#fff" opacity=".7"/><rect x="34" y="82" width="110" height="44" rx="12" fill="#dfe4ea"/><rect x="34" y="82" width="110" height="10" rx="5" fill="#fff" opacity=".6"/><rect x="34" y="130" width="110" height="44" rx="12" fill="#d4dae1"/><rect x="34" y="130" width="110" height="10" rx="5" fill="#fff" opacity=".55"/><rect x="26" y="40" width="10" height="128" rx="5" fill="#b9c1cb"/><rect x="142" y="40" width="10" height="128" rx="5" fill="#b9c1cb"/></g><rect x="60" y="94" width="58" height="22" rx="11" fill="#fff"/><text x="89" y="109" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11" font-weight="800" fill="#e85a05">20 MEALS</text></svg>`}
+
+V.pass=()=>{
+  if(S.paid)return V.dash();
+  const p=plan();
+  return `<div class="top"><button class="ib" data-go="home" aria-label="Back">${I.back}</button><h1>Hostel Pass</h1></div>
+  <div class="passcard"><div class="brand">${I.mark} Hostel Pass</div><h2>${esc(p.n)}</h2><div class="mut" style="color:#c9cdd8">${esc(p.d)}</div><div class="dash"></div><div class="stats"><div><b>${rs(Math.round(p.price/p.meals))}</b><span>per meal</span></div><div><b>${p.slots.includes("lunch")?"1:00 · 8:30":"8:30 pm"}</b><span>gate slots</span></div><div><b>6 pm</b><span>skip cut-off</span></div></div></div>
+  <div class="ver"><span class="vm" style="border-color:#0f8a65"></span><div style="flex:1"><b>Verified student</b><div class="tiny">Through Swiggy Student Rewards · VIPS-TC</div></div>${I.tick}</div>
+  <h2 class="h2">Pick your pass</h2>
+  <div class="plans" role="radiogroup" aria-label="Passes">${PLANS.map(x=>`<button class="plan" role="radio" aria-checked="${x.id===S.plan}" data-plan="${x.id}"><span class="rd"></span><span><h3>${esc(x.n)}${x.tag?`<em>${x.tag}</em>`:""}</h3><p>${esc(x.d)}</p></span><span class="amt">${rs(x.price)}<small>${rs(Math.round(x.price/x.meals))}/meal</small></span></button>`).join("")}</div>
+  <p class="tiny pad" style="margin-top:10px">The same meals ordered one by one cost ₹99 plus fees each. Prices are placeholders until our campus survey closes.</p>
+  <h2 class="h2">How it works</h2>
+  <div class="how">
+   <div class="row"><span class="ic">${I.spark}</span><div><b>AI plans your week</b><span>Tell it your budget and mess days. It picks meals from 99 Store kitchens near you.</span></div></div>
+   <div class="row"><span class="ic">${I.gate}</span><div><b>One trip to your gate</b><span>Meals for your hostel travel together in fixed slots, so the rider never waits at security.</span></div></div>
+   <div class="row"><span class="ic">${I.skip}</span><div><b>Skip by 6 pm, keep the meal</b><span>Going home or eating at the mess? Skipped meals roll into next month.</span></div></div>
+   <div class="row"><span class="ic">${I.group}</span><div><b>Hostel unlock</b><span>When 20 students in your block hold a pass, everyone gets 10% off the next month.</span></div></div>
+  </div>
+  <div class="foot"><button class="btn" data-act="checkout">Get ${esc(p.n)} · ${rs(p.price)}</button></div>`;
+};
+V.dash=()=>{
+  const p=plan(),st=weekStats(),left=p.meals-0,roll=Object.keys(S.skip).filter(k=>S.skip[k]).length;
+  let di=0,sl=null;for(let i=0;i<7&&!sl;i++){for(const k of Object.keys(S.week[DAYS[i]]||{}))if(!S.skip[DAYS[i]+k]){di=i;sl=k;break}}const d=DAYS[di],m=sl?byId(S.week[d][sl]):null;
+  const C=2*Math.PI*32,frac=left/p.meals;
+  return `<div class="top"><h1>My Hostel Pass</h1><span class="aiTag" style="color:#0b6b4f;background:#eaf7f1">Active</span></div>
+  <div class="passcard"><div class="brand">${I.mark} ${esc(p.n)} · December</div>
+   <div class="row" style="margin-top:14px"><div class="ring2"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="32" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="8"/><circle cx="38" cy="38" r="32" fill="none" stroke="#fc8019" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C*frac} ${C}"/></svg><b>${left}</b></div>
+   <div><div style="font-size:22px;font-weight:800">${left} of ${p.meals} meals left</div><div style="color:#c9cdd8;font-size:14px">${roll} rolled over · renews 7 Jan</div></div></div></div>
+  ${m?`<h2 class="h2">Next delivery</h2><div class="card next"><div class="row">${art(m,64)}<div style="flex:1">${vm(m)}<div style="font-weight:700;font-size:16px">${esc(m.n)}</div><div class="tiny">${d}, ${DATES[di]} Dec · ${SLOT[sl]}</div></div></div><button class="btn ghost" data-go="track" style="margin-top:12px;height:44px">Track the gate batch</button></div>`:`<div class="mess" style="margin-top:18px">No meals planned yet. Ask the planner to fill your week.</div>`}
+  <h2 class="h2">Manage</h2>
+  <div class="grid3"><button data-go="planner"><span class="ic">${I.spark}</span>Plan with AI</button><button data-go="week"><span class="ic">${I.cal}</span>This week</button><button data-go="unlock"><span class="ic">${I.group}</span>Hostel unlock</button></div>
+  <p class="tiny pad" style="margin:16px 0 20px">This week: ${st.meals} meals planned, ${st.skipped} skipped.</p>`;
+};
+V.planner=()=>{
+  const sugs=["₹1,600 a month, veg, mess on Sundays","High protein, non-veg is fine","Light food, exams this week"];
+  return `<div class="top"><button class="ib" data-go="pass" aria-label="Back">${I.back}</button><h1>Meal planner</h1><span class="aiTag">${I.spark} AI</span></div>
+  <div class="chat" id="chat">${S.msgs.map((x,i)=>x.plan?planSummary():`<div class="msg ${x.r}${x.think?" think":""}" id="m${i}">${esc(x.t)}</div>`).join("")}</div>
+  ${S.busy||S.msgs.some(x=>x.plan)?"":`<div class="sugs">${sugs.map(s=>`<button class="chip" data-say="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
+  <form class="composer" id="ask"><input id="q" placeholder="Budget, food type, mess days" aria-label="Message the meal planner" autocomplete="off" ${S.busy?"disabled":""}><button aria-label="Send" ${S.busy?"disabled":""}>${I.send}</button></form>`;
+};
+V.week=()=>{
+  if(!Object.keys(S.week).length)S.week=autoPlan({seed:3});
+  const di=S.day,d=DAYS[di],slots=slotsFor(di),st=weekStats();
+  const meals=slots.map(sl=>{const id=S.week[d]&&S.week[d][sl];if(!id)return `<div class="mess">${sl==="lunch"?"Lunch":"Dinner"} at the mess. Nothing ordered.</div>`;
+    const m=byId(id),sk=S.skip[d+sl];
+    return `<div class="card meal${sk?" skipped":""}"><div class="slot"><b>${sl==="lunch"?"Lunch":"Dinner"}</b><span>${SLOT[sl].split(" · ").slice(1).join(" · ")}</span></div><div class="row">${art(m,72)}<div style="flex:1">${vm(m)}<h3>${esc(m.n)}</h3><div class="tiny">${esc(m.o)} · menu price ${rs(m.p)}</div></div></div>
+    ${sk?`<div class="roll">Skipped. This meal rolls into next month.</div>`:""}
+    <div class="acts"><button data-skip="${d+sl}">${sk?"Undo skip":"Skip"}</button><button data-swap="${sl}" ${sk?"disabled":""}>Swap dish</button></div></div>`}).join("")||`<div class="mess">Your pass has no meals on ${d}. Weekend Pass covers Saturday and Sunday.</div>`;
+  return `<div class="top"><button class="ib" data-go="pass" aria-label="Back">${I.back}</button><h1>This week · 7–13 Dec</h1></div>
+  <div class="days" role="tablist" aria-label="Days">${DAYS.map((x,i)=>{const has=Object.keys(S.week[x]||{}).length;return `<button class="day" role="tab" aria-selected="${i===di}" data-day="${i}">${x}<b>${DATES[i]}</b><span class="dt${has?"":" off"}"></span></button>`}).join("")}</div>
+  ${meals}
+  <p class="tiny pad" style="margin-top:10px">Skip or swap until 6 pm on the day.</p>
+  <div class="weeksum"><div><b>${st.meals}</b><span>meals coming</span></div><div><b>${st.skipped}</b><span>rolled over</span></div><div><b>${rs(st.value)}</b><span>menu value</span></div></div>`;
+};
+const STEPS=[["Kitchens packing","Pitampura Rasoi and 3 more kitchens"],["One rider picks up the batch","Rahul is collecting 18 dinners for Block B"],["On the way to VIPS-TC","Single trip, no detours"],["At Gate 2","Show the OTP to collect"],["Collected","Enjoy your dinner"]];
+V.track=()=>{
+  const s=S.step,eta=[22,15,8,0,0][s];
+  return `<div class="top"><button class="ib" data-go="pass" aria-label="Back">${I.back}</button><h1>Tonight's dinner</h1></div>
+  <div class="map"><svg viewBox="0 0 358 230" id="mapsvg" aria-label="Delivery route from kitchens to Gate 2"><rect width="358" height="230" fill="#eef2e8"/><path d="M0 60h358M0 168h358M90 0v230M250 0v230" stroke="#fff" stroke-width="14"/><path d="M0 60h358M0 168h358M90 0v230M250 0v230" stroke="#e1e6da" stroke-width="1"/><rect x="262" y="78" width="84" height="78" rx="10" fill="#dfe8f3"/><rect x="104" y="80" width="130" height="74" rx="10" fill="#e6ebdf"/><circle cx="140" cy="116" r="14" fill="#cfe2c2"/><circle cx="190" cy="104" r="10" fill="#cfe2c2"/><path id="route" d="M40 196 C 40 168, 60 168, 90 168 L 250 168 C 262 168, 270 160, 286 152" fill="none" stroke="#1b1e24" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/><g transform="translate(40 196)"><circle r="16" fill="#fc8019"/><path d="M-7 -2h14v8h-14Z M-5 -6h10v4h-10Z" fill="#fff"/></g><g transform="translate(298 140)"><rect x="-26" y="-34" width="52" height="24" rx="8" fill="#1b1e24"/><text x="0" y="-18" text-anchor="middle" font-family="Outfit,sans-serif" font-size="11" font-weight="700" fill="#fff">Gate 2</text><circle r="9" fill="#0f8a65"/><circle r="4" fill="#fff"/></g><text x="300" y="98" text-anchor="middle" font-family="Outfit,sans-serif" font-size="10.5" font-weight="600" fill="#5d6b80">VIPS-TC</text><g class="rider" id="rider"><circle r="13" fill="#fff" stroke="#fc8019" stroke-width="3"/><path d="M-6 3a2.5 2.5 0 1 0 0 .1M6 3a2.5 2.5 0 1 0 0 .1M-6 3h5l3-6h3M-2-3h3" stroke="#1b1e24" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg></div>
+  <div class="card eta"><b>${s>=3?"Arrived":eta+" min"}</b><div style="flex:1"><div style="font-weight:700">${s>=4?"Collected":"Dinner batch · 8:30 pm"}</div><div class="tiny">Gate 2, Block B Hostel</div></div></div>
+  <div class="batch"><span class="n">18</span><div><b>Your dinner travels with 17 others</b><div class="tiny">One rider, one trip for Block B. Fewer trips is how the pass stays cheaper.</div></div></div>
+  ${s===3?`<div class="otp" style="margin-top:16px"><div><div style="font-size:13px;opacity:.7">Show at Gate 2</div><div style="font-weight:700">Collect your dinner</div></div><b>4821</b></div>`:""}
+  <ol class="steps">${STEPS.map(([a,b],i)=>`<li class="${i<s?"done":i===s?"now":""}"><span class="dot">${i<s?`<span style="color:#fff">${I.tick}</span>`:""}</span><div><b>${a}</b><span>${b}</span></div></li>`).join("")}</ol>
+  <div class="pad" style="padding-bottom:20px"><button class="btn ${s>=4?"ghost":""}" data-act="step">${s>=4?"Replay delivery":"Next step (demo)"}</button></div>`;
+};
+V.unlock=()=>{
+  const n=S.unlock,goal=20,C=2*Math.PI*84,done=n>=goal;
+  const names=["AK","RS","PM","VG","NK","SJ","DY"],cols=["#2e3a59","#0f8a65","#c2410c","#7c3aed","#0e7490","#b45309","#be185d"];
+  return `<div class="top"><button class="ib" data-go="pass" aria-label="Back">${I.back}</button><h1>Hostel unlock</h1></div>
+  <div class="ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="#f1f1f3" stroke-width="16"/><circle cx="100" cy="100" r="84" fill="none" stroke="${done?"#0f8a65":"#fc8019"}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C*Math.min(n,goal)/goal} ${C}"/></svg><div class="c"><div><b>${Math.min(n,goal)}/${goal}</b><span>passes in Block B</span></div></div></div>
+  <div class="reward"><b>${done?"Unlocked: 10% off January for all of Block B":`${goal-n} more passes to unlock 10% off`}</b>${done?"The discount applies when everyone renews.":"Everyone in Block B saves on next month's pass once 20 students join."}</div>
+  <div class="faces">${names.map((x,i)=>`<i style="background:${cols[i]}">${x}</i>`).join("")}<span>and ${Math.max(n-7,0)} others joined</span></div>
+  <div class="pad" style="margin:22px 0 20px;display:grid;gap:10px"><button class="btn" data-act="invite">Invite a hostel friend</button><p class="tiny" style="text-align:center;margin:0">Invites share your pass link on WhatsApp.</p></div>`;
+};
+
+/* sheets */
+function sheet(){
+  if(S.sheet==="checkout"){const p=plan();
+    return `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-label="Pay for pass"><div class="grab"></div><h3>Pay for ${esc(p.n)}</h3><div class="tiny">Starts 7 Dec, renews 7 Jan. Cancel any time before renewal.</div>
+    <div class="sum"><span>${esc(p.d)}</span><b>${rs(p.price)}</b><span>Delivery to Gate 2</span><b style="color:#0f8a65">Free</b><span>Student Rewards</span><b style="color:#0f8a65">Applied</b></div>
+    <div class="upi" role="radiogroup" aria-label="Pay with">${[["gpay","GPay UPI","#1a73e8","G"],["phonepe","PhonePe UPI","#5f259f","P"],["paytm","Paytm UPI","#00baf2","₹"]].map(([id,l,c,a])=>`<button role="radio" aria-checked="${S.pay===id}" data-pay="${id}"><i style="background:${c}">${a}</i>${l}</button>`).join("")}</div>
+    <button class="btn" data-act="pay">Pay ${rs(p.price)} (demo)</button><p class="tiny" style="text-align:center;margin:8px 0 0">Prototype only. No money moves.</p></div></div>`}
+  if(S.sheet==="swap"){const d=DAYS[S.day],cur=byId(S.week[d][S.swapFor]);
+    const alts=M.filter(m=>m.id!==cur.id&&m.v>=cur.v&&m.p<=99).sort((a,b)=>(b.t.filter(t=>cur.t.includes(t)).length)-(a.t.filter(t=>cur.t.includes(t)).length)).slice(0,4);
+    return `<div class="scrim" data-act="close"><div class="sheet" role="dialog" aria-label="Swap dish"><div class="grab"></div><h3>Swap ${d}'s ${S.swapFor}</h3><div class="tiny">Same pass, same slot. Pick any dish up to ₹99.</div><div class="alt">${alts.map(m=>`<button data-pick="${m.id}">${art(m,56)}<div style="flex:1">${vm(m)}<h4>${esc(m.n)}</h4><div class="tiny">${esc(m.o)} · ${rs(m.p)}</div></div></button>`).join("")}</div></div></div>`}
+  if(S.sheet==="paid")return `<div class="okay" role="status"><div><div class="tick"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Pass active</h2><p>${esc(plan().n)} is ready. Let's plan your first week.</p></div></div>`;
+  return "";
+}
+
+function render(){
+  const v=$("#view");
+  const prev=v.dataset.v;
+  v.innerHTML=(V[S.view]||V.home)()+sheet()+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:"");
+  v.dataset.v=S.view;
+  if(prev!==S.view)v.scrollTop=0;
+  const tab={home:"home",pass:"pass",week:"pass",unlock:"pass",planner:"planner",track:"track"}[S.view];
+  document.querySelectorAll("#nav button").forEach(b=>{if(b.dataset.go===tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  const stepOf={home:"home",pass:S.paid?"pay":"pass",planner:"planner",week:"week",track:"track",unlock:"unlock"}[S.view];
+  document.querySelectorAll("#steps button").forEach(b=>{if(b.dataset.step===(S.sheet==="checkout"?"pay":stepOf))b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
+  if(S.view==="track")moveRider();
+  if(S.view==="planner")v.scrollTop=v.scrollHeight;
+  try{if(location.hash.slice(1)!==S.view)history.replaceState(null,"","#"+S.view)}catch(e){}
+}
+function moveRider(){
+  const p=document.getElementById("route"),r=document.getElementById("rider");if(!p||!r)return;
+  const L=p.getTotalLength(),f=[0,.12,.6,1,1][S.step];
+  const prevF=[0,0,.12,.6,1][S.step],a=p.getPointAtLength(L*prevF),b=p.getPointAtLength(L*f);
+  r.style.transform=`translate(${a.x}px,${a.y}px)`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{r.style.transform=`translate(${b.x}px,${b.y}px)`}));
+}
+let tt;function toast(t){S.toast=t;render();clearTimeout(tt);tt=setTimeout(()=>{S.toast="";render()},2200)}
+function go(v){S.view=v;S.sheet=null;render()}
+
+/* live AI planner through Claude, with the rule-based planner as backup */
+const sampleP=(window.claude&&window.claude.use)?window.claude.use("sample").catch(()=>null):Promise.resolve(null);
+async function ask(text){
+  if(S.busy||!text.trim())return;
+  S.msgs.push({r:"u",t:text});const idx=S.msgs.push({r:"a",t:"Planning your week…",think:true})-1;S.busy=true;render();
+  const p=plan(),allowed=DAYS.map((d,i)=>`${d}: ${slotsFor(i).join(" + ")||"none"}`).join("; ");
+  let sample=null;try{sample=await sampleP}catch(e){}
+  const finish=(t)=>{S.msgs[idx]={r:"a",t};S.msgs.push({r:"a",plan:true});S.busy=false;const f=DAYS.findIndex(d=>S.week[d]&&Object.keys(S.week[d]).length);S.day=f<0?0:f;render()};
+  if(sample){
+    let saved=false;
+    const tools=[
+      {name:"search_menu",description:"Search 99 Store meals from kitchens near Block B Hostel, VIPS-TC. Returns id, name, outlet, price in rupees, veg (true/false) and tags.",
+       inputSchema:{type:"object",properties:{veg_only:{type:"boolean"},max_price:{type:"number"},tag:{type:"string",description:"Optional tag: north, south, chinese, protein, light, quick, home"}}},
+       execute:(i)=>M.filter(m=>(!i.veg_only||m.v)&&(!i.max_price||m.p<=i.max_price)&&(!i.tag||m.t.includes(i.tag))).map(m=>({id:m.id,name:m.n,outlet:m.o,price:m.p,veg:!!m.v,tags:m.t}))},
+      {name:"set_week_plan",description:"Save the student's plan for Mon 7 Dec to Sun 13 Dec. Leave out days or slots the student eats at the mess. Only use ids returned by search_menu and only the slots the pass allows.",
+       inputSchema:{type:"object",properties:{meals:{type:"array",items:{type:"object",properties:{day:{type:"string",enum:DAYS},slot:{type:"string",enum:["lunch","dinner"]},id:{type:"string"}},required:["day","slot","id"]}}},required:["meals"]},
+       execute:(i)=>{const w={};let n=0;(i.meals||[]).forEach(x=>{const di=DAYS.indexOf(x.day);if(di<0||!byId(x.id)||!slotsFor(di).includes(x.slot))return;(w[x.day]=w[x.day]||{})[x.slot]=x.id;n++});if(!n)throw new Error("No valid meals. Use ids from search_menu and allowed slots.");S.week=w;S.skip={};saved=true;return{saved:n}}}];
+    const prompt=`You are the meal planner inside Hostel Pass, a monthly meal pass for college hostel students, inside a food delivery app. The student holds the ${p.n} (${p.d}, ${rs(p.price)}). Slots the pass allows this week: ${allowed}. Meals are delivered to Gate 2 of Block B Hostel.
+Student's message: """${text}"""
+Steps: call search_menu (respect veg or non-veg and any budget; a monthly budget divided by ${p.meals} meals gives a max price per meal), then call set_week_plan once with varied meals, no dish twice in a row, leaving out mess days. Then reply to the student in 2 or 3 short, friendly sentences of plain text (no markdown, no lists): what you planned, which days are left to the mess, and that they can skip or swap until 6 pm.`;
+    try{
+      const r=await sample(prompt,{tools,modelTier:"default",onText:({text:t})=>{const el=document.getElementById("m"+idx);if(el&&t&&t!=="Thinking..."){el.textContent=t;el.classList.remove("think")}}});
+      if(!saved)S.week=autoPlan(parse(text));
+      return finish((r&&r.text||"").trim()||"Your week is planned. Skip or swap any meal until 6 pm.");
+    }catch(e){/* fall through to backup */}
+  }
+  await new Promise(r=>setTimeout(r,900));
+  const o=parse(text);S.week=autoPlan(o);S.skip={};
+  const st=weekStats();
+  finish(`Done. I planned ${st.meals} ${o.veg?"veg ":""}meals for 7–13 Dec${o.max?`, each under ${rs(o.max+1)}`:""}${o.mess.length?`, and left ${o.mess.join(", ")} to the mess`:""}. You can skip or swap any meal until 6 pm.`);
+}
+
+/* events */
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,[data-act]");if(!t)return;
+  const d=t.dataset;
+  if(d.act==="close"&&e.target!==t)return;
+  if(d.go)return go(d.go);
+  if(d.step){const s=d.step;
+    if(["pay","planner","week","track","unlock"].includes(s)&&!S.paid&&s!=="pay"){S.paid=true}
+    if(["week","track"].includes(s)&&!Object.keys(S.week).length)S.week=autoPlan({seed:3});
+    if(s==="pay"){S.paid=false;S.view="pass";S.sheet="checkout";return render()}
+    return go(s)}
+  if(d.plan){S.plan=d.plan;S.week={};S.skip={};return render()}
+  if(d.act==="checkout"){S.sheet="checkout";return render()}
+  if(d.act==="close"){S.sheet=null;S.swapFor=null;return render()}
+  if(d.pay){S.pay=d.pay;return render()}
+  if(d.act==="pay"){S.sheet="paid";S.paid=true;render();setTimeout(()=>{S.sheet=null;go("planner")},1500);return}
+  if(d.say){return ask(d.say)}
+  if(d.day){S.day=+d.day;return render()}
+  if(d.skip){S.skip[d.skip]=!S.skip[d.skip];render();return toast(S.skip[d.skip]?"Skipped. Meal rolls over to next month":"Meal is back on")}
+  if(d.swap){S.swapFor=d.swap;S.sheet="swap";return render()}
+  if(d.pick){S.week[DAYS[S.day]][S.swapFor]=d.pick;S.sheet=null;S.swapFor=null;render();return toast("Swapped to "+byId(d.pick).n)}
+  if(d.act==="step"){S.step=S.step>=4?0:S.step+1;return render()}
+  if(d.act==="invite"){try{navigator.clipboard.writeText("Join my Hostel Pass for Block B and we all get 10% off next month.").catch(()=>{})}catch(err){}S.unlock=Math.min(S.unlock+1,20);return toast(S.unlock>=20?"Block B unlocked 10% off":"Invite copied. "+(20-S.unlock)+" to go")}
+  if(d.toast)return toast(d.toast);
+});
+document.addEventListener("submit",e=>{if(e.target.id==="ask"){e.preventDefault();const q=$("#q");const v=q.value;q.value="";ask(v)}});
+$("#reset").addEventListener("click",()=>{S=init();render()});
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(V[h]&&h!==S.view&&h!=="dash")go(h)});
+const h0=location.hash.slice(1);if(V[h0]&&h0!=="dash")S.view=h0;
+render();
+}
+</script>
+</body>
+</html>
